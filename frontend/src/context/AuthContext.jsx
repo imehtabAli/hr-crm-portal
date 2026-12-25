@@ -29,13 +29,20 @@ export const AuthProvider = ({ children }) => {
     return res.data.user;
   };
 
+  const register = async (name, consultancyName, email, password) => {
+    const res = await API.post('/auth/register', { name, consultancyName, email, password });
+    localStorage.setItem('token', res.data.token);
+    setUser(res.data.user);
+    return res.data.user;
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

@@ -10,11 +10,15 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default function Login() {
+  const [mode, setMode] = useState('login'); // 'login' | 'signup'
+  const [name, setName] = useState('');
+  const [consultancyName, setConsultancyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+
+  const { login, register } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -22,18 +26,31 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      await login(email, password);
+      if (mode === 'login') {
+        await login(email, password);
+      } else {
+        await register(name, consultancyName, email, password);
+      }
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed. Check credentials.');
+      setError(
+        err.response?.data?.message ||
+          (mode === 'login' ? 'Login failed. Check credentials.' : 'Signup failed. Try again.')
+      );
     } finally {
       setLoading(false);
     }
   };
 
   const quickFill = (demoEmail) => {
+    setMode('login');
     setEmail(demoEmail);
     setPassword('Password@123');
+    setError('');
+  };
+
+  const switchMode = (newMode) => {
+    setMode(newMode);
     setError('');
   };
 
@@ -45,6 +62,28 @@ export default function Login() {
           <p className="text-sm text-slate-500 mt-1">Multi-Tenant Consultancy Management</p>
         </div>
 
+        {/* Toggle Tabs */}
+        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg mb-5">
+          <button
+            type="button"
+            onClick={() => switchMode('login')}
+            className={`py-2 text-sm font-medium rounded-md transition ${
+              mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode('signup')}
+            className={`py-2 text-sm font-medium rounded-md transition ${
+              mode === 'signup' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Sign Up
+          </button>
+        </div>
+
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
             {error}
@@ -52,6 +91,33 @@ export default function Login() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === 'signup' && (
+            <>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="John Doe"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Consultancy Name</label>
+                <input
+                  type="text"
+                  required
+                  value={consultancyName}
+                  onChange={(e) => setConsultancyName(e.target.value)}
+                  placeholder="Acme Staffing"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                />
+              </div>
+            </>
+          )}
+
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
             <input
@@ -69,9 +135,10 @@ export default function Login() {
             <input
               type="password"
               required
+              minLength={mode === 'signup' ? 6 : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder={mode === 'signup' ? 'Min 6 characters' : '••••••••'}
               className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
             />
           </div>
@@ -81,7 +148,13 @@ export default function Login() {
             disabled={loading}
             className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-medium transition disabled:opacity-50"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading
+              ? mode === 'login'
+                ? 'Signing in...'
+                : 'Creating account...'
+              : mode === 'login'
+                ? 'Sign In'
+                : 'Create Account'}
           </button>
         </form>
 
